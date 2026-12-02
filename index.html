@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal &amp; Shared Expense Anomaly Monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Sidebar navigation (moves to the bottom of the screen on mobile) -->
+  <aside class="sidebar">
+    <div class="brand">Expense<span>Monitor</span></div>
+    <nav>
+      <button type="button" class="nav-btn active" data-screen="dashboard">Dashboard</button>
+      <button type="button" class="nav-btn" data-screen="expenses">Expenses</button>
+      <button type="button" class="nav-btn" data-screen="budgets">Budgets</button>
+      <button type="button" class="nav-btn" data-screen="alerts">Alerts <span id="navBadge" class="count"></span></button>
+    </nav>
+  </aside>
+
+  <main>
+
+    <!-- ========== SCREEN 1: DASHBOARD ========== -->
+    <section id="dashboard" class="screen active">
+      <header>
+        <h1>Dashboard</h1>
+        <p class="muted" id="monthLabel"></p>
+      </header>
+
+      <div class="grid three">
+        <div class="card stat">
+          <span class="muted">Total spent this month</span>
+          <strong id="totalSpent"></strong>
+        </div>
+        <div class="card stat">
+          <span class="muted">Remaining budget</span>
+          <strong id="remaining"></strong>
+        </div>
+        <div class="card stat">
+          <span class="muted">Active alerts</span>
+          <strong id="activeCount"></strong>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h2>Spending by category</h2>
+          <div class="pie-wrap">
+            <div id="pie" class="pie" role="img" aria-label="Pie chart of spending by category"></div>
+            <ul id="legend" class="legend"></ul>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Monthly trend (last 6 months)</h2>
+          <div id="trend" class="trend"></div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div class="card">
+          <h2>Shared balances</h2>
+          <ul id="balances" class="list"></ul>
+        </div>
+        <div class="card">
+          <h2>Recent transactions</h2>
+          <ul id="recent" class="list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 2: EXPENSES & SPLITS ========== -->
+    <section id="expenses" class="screen">
+      <header><h1>Expenses &amp; Splits</h1></header>
+
+      <form id="expenseForm" class="card" novalidate>
+        <h2 id="formTitle">Add expense</h2>
+        <div class="form-grid">
+          <label>Title
+            <input type="text" id="title" maxlength="50" placeholder="e.g. Groceries">
+            <small class="error" data-error="title"></small>
+          </label>
+          <label>Amount (PKR)
+            <input type="number" id="amount" min="1" step="1" placeholder="e.g. 1500">
+            <small class="error" data-error="amount"></small>
+          </label>
+          <label>Category
+            <select id="category"></select>
+            <small class="error" data-error="category"></small>
+          </label>
+          <label>Date
+            <input type="date" id="date">
+            <small class="error" data-error="date"></small>
+          </label>
+          <label>Type
+            <select id="type">
+              <option value="personal">Personal</option>
+              <option value="shared">Shared</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Only visible for shared expenses -->
+        <div id="splitBox" class="split-box" hidden>
+          <div class="form-grid">
+            <label>Paid by
+              <select id="paidBy"></select>
+            </label>
+            <label>Split method
+              <select id="splitType">
+                <option value="equal">Equal</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+          </div>
+          <p class="muted">Who shares this expense?</p>
+          <div id="people"></div>
+          <p id="splitInfo" class="muted"></p>
+          <small class="error" data-error="split"></small>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" id="saveBtn">Add expense</button>
+          <button type="button" class="btn" id="cancelBtn">Clear form</button>
+        </div>
+      </form>
+
+      <div class="card">
+        <h2>All expenses</h2>
+        <div class="form-grid filters">
+          <label>Search <input type="search" id="fSearch" placeholder="Title"></label>
+          <label>Category <select id="fCategory"></select></label>
+          <label>Type
+            <select id="fType">
+              <option value="">All</option>
+              <option value="personal">Personal</option>
+              <option value="shared">Shared</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="fStatus">
+              <option value="">All</option>
+              <option value="unsettled">Unsettled</option>
+              <option value="settled">Settled</option>
+            </select>
+          </label>
+          <label>Month <select id="fMonth"></select></label>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="clearFilters">Clear filters</button>
+          <span class="muted" id="resultCount"></span>
+        </div>
+        <ul id="expenseList" class="list"></ul>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 3: BUDGETS & BILLS ========== -->
+    <section id="budgets" class="screen">
+      <header><h1>Budgets &amp; Bills</h1></header>
+
+      <div class="card">
+        <h2>Category budgets (this month)</h2>
+        <p class="muted">Change a number and press Save.</p>
+        <div id="budgetList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Recurring monthly bills</h2>
+        <ul id="billList" class="list"></ul>
+      </div>
+
+      <form id="billForm" class="card" novalidate>
+        <h2>Add recurring bill</h2>
+        <div class="form-grid">
+          <label>Bill name
+            <input type="text" id="billName" maxlength="40">
+            <small class="error" data-error="billName"></small>
+          </label>
+          <label>Amount (PKR)
+            <input type="number" id="billAmount" min="1" step="1">
+            <small class="error" data-error="billAmount"></small>
+          </label>
+          <label>Category
+            <select id="billCategory"></select>
+            <small class="error" data-error="billCategory"></small>
+          </label>
+          <label>Next due date
+            <input type="date" id="billDue">
+            <small class="error" data-error="billDue"></small>
+          </label>
+        </div>
+        <div class="actions"><button type="submit" class="btn primary">Add bill</button></div>
+      </form>
+    </section>
+
+    <!-- ========== SCREEN 4: ALERTS ========== -->
+    <section id="alerts" class="screen">
+      <header>
+        <h1>Alerts</h1>
+        <p class="muted">Blue = reminder, Yellow = warning, Red = critical</p>
+      </header>
+      <ul id="alertList" class="alert-list"></ul>
+
+      <div class="card">
+        <h2>Resolved and dismissed</h2>
+        <ul id="historyList" class="list"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Small message that appears after an action -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
